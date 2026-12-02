@@ -58,10 +58,23 @@ func (r *Repo) DeletePet(ctx context.Context, id int) error {
 	return err
 }
 
-var ErrDuplicateRequest = errors.New("заявка на этого питомца уже подана")
+var (
+	ErrDuplicateRequest = errors.New("заявка на этого питомца уже подана")
+	ErrPetNotAvailable  = errors.New("питомец недоступен для усыновления")
+)
 
 func (r *Repo) CreateRequest(ctx context.Context, userID, petID int) error {
-	_, err := r.Db.ExecContext(ctx,
+	var status string
+	err := r.Db.QueryRowContext(ctx, "SELECT status FROM pets WHERE id = $1", petID).Scan(&status)
+	if err != nil {
+		return err
+	}
+
+	if status != "available" {
+		return ErrPetNotAvailable
+	}
+
+	_, err = r.Db.ExecContext(ctx,
 		"INSERT INTO requests (user_id, pet_id, status) VALUES ($1, $2, 'pending')",
 		userID, petID,
 	)

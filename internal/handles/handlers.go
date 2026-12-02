@@ -111,6 +111,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
+
 func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 	pets, err := h.repo.GetPets(r.Context())
 	if err != nil {
@@ -183,16 +184,21 @@ func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
 
 	err = h.repo.CreateRequest(r.Context(), user.UserID, petID)
 	if err != nil {
-		if errors.Is(err, repo.ErrDuplicateRequest) {
-			http.Redirect(w, r, "/pets?msg=duplicate", http.StatusSeeOther)
+		if errors.Is(err, repo.ErrPetNotAvailable) {
+			http.Error(w, "Этот питомец уже обрел дом или недоступен", http.StatusBadRequest)
 			return
 		}
-		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		if errors.Is(err, repo.ErrDuplicateRequest) {
+			http.Error(w, "Вы уже подали заявку на этого питомца", http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "Ошибка при создании заявки", http.StatusInternalServerError)
 		return
 	}
 
 	http.Redirect(w, r, "/pets?msg=requested", http.StatusSeeOther)
 }
+
 func (h *Handler) ListRequests(w http.ResponseWriter, r *http.Request) {
 	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
 	if !ok {
