@@ -192,3 +192,71 @@ func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
 
 	http.Redirect(w, r, "/pets?msg=requested", http.StatusSeeOther)
 }
+func (h *Handler) ListRequests(w http.ResponseWriter, r *http.Request) {
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	var (
+		reqs []domain.AdoptionRequest
+		err  error
+	)
+	if user.Role == "admin" {
+		reqs, err = h.repo.GetAllRequests(r.Context())
+	} else {
+		reqs, err = h.repo.GetRequestsByUser(r.Context(), user.UserID)
+	}
+	if err != nil {
+		http.Error(w, "Ошибка загрузки заявок", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		Requests []domain.AdoptionRequest
+		User     middle.SessionData
+	}{
+		Requests: reqs,
+		User:     user,
+	}
+
+	renderTemplate(w, "requests.html", data)
+}
+
+func (h *Handler) UpdateRequestStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok || user.Role != "admin" {
+		http.Error(w, "Доступ запрещён", http.StatusForbidden)
+		return
+	}
+
+	reqID, err := strconv.Atoi(r.FormValue("request_id"))
+	if err != nil {
+		http.Error(w, "Некорректный ID заявки", http.StatusBadRequest)
+		return
+	}
+
+	var newStatus string
+	switch r.FormValue("action") {
+	case "approve":
+		newStatus = "approved"
+	case "reject":
+		newStatus = "rejected"
+	default:
+		http.Error(w, "Некорректное действие", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.repo.UpdateRequestStatus(r.Context(), reqID, newStatus); err != nil {
+		http.Error(w, "Не удалось обновить статус заявки", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/requests", http.StatusSeeOther)
+}
