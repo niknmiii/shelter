@@ -127,6 +127,8 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 		notice = "Заявка на опеку успешно отправлена."
 	case "duplicate":
 		notice = "Вы уже подавали заявку на этого питомца."
+	case "unavailable":
+		notice = "Этот питомец уже обрёл дом или недоступен для заявки."
 	case "error":
 		notice = "Не удалось отправить заявку. Попробуйте ещё раз."
 	}
@@ -172,7 +174,7 @@ func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
 
 	petID, err := strconv.Atoi(r.FormValue("pet_id"))
 	if err != nil {
-		http.Error(w, "Некорректный ID питомца", http.StatusBadRequest)
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
 		return
 	}
 
@@ -185,14 +187,14 @@ func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
 	err = h.repo.CreateRequest(r.Context(), user.UserID, petID)
 	if err != nil {
 		if errors.Is(err, repo.ErrPetNotAvailable) {
-			http.Error(w, "Этот питомец уже обрел дом или недоступен", http.StatusBadRequest)
+			http.Redirect(w, r, "/pets?msg=unavailable", http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, repo.ErrDuplicateRequest) {
-			http.Error(w, "Вы уже подали заявку на этого питомца", http.StatusBadRequest)
+			http.Redirect(w, r, "/pets?msg=duplicate", http.StatusSeeOther)
 			return
 		}
-		http.Error(w, "Ошибка при создании заявки", http.StatusInternalServerError)
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
 		return
 	}
 

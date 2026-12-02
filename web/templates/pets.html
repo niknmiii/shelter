@@ -10,15 +10,13 @@
     Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
     <a href="/requests">Заявки</a> |
     <a href="/logout">Выйти</a>
-
 </p>
 
 {{if .Notice}}
-<p><strong>{{.Notice}}</strong></p>
+<div class="notice">{{.Notice}}</div>
 {{end}}
 
 {{if eq .User.Role "admin"}}
-
 <h2>Добавить питомца</h2>
 <form method="POST" action="/pets/add">
     <div>
@@ -40,11 +38,19 @@
 <ul>
     {{range .Pets}}
     <li>
-        <strong>{{.Name}}</strong> ({{.Species}}) — {{.Description}} [статус: {{.Status}}]
+        <strong>{{.Name}}</strong> ({{.Species}}) — {{.Description}}
+
+        {{if eq .Status "available"}}
+        <span style="color: green;">[Ищет дом]</span>
         <form method="POST" action="/adopt" style="display:inline;">
             <input type="hidden" name="pet_id" value="{{.ID}}">
             <button type="submit">Подать заявку на опеку</button>
         </form>
+        {{else if eq .Status "adopted"}}
+        <span style="color: #2b7a78; font-weight: bold;">❤️ Нашёл дом и ждёт хозяина!</span>
+        {{else}}
+        <span>[{{.Status}}]</span>
+        {{end}}
     </li>
     {{end}}
 </ul>
