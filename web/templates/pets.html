@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Питомцы — Приют</title>
+</head>
+<body>
+<h1>Питомцы приюта</h1>
+<p>
+    Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
+    <a href="/logout">Выйти</a>
+</p>
+
+{{if eq .User.Role "admin"}}
+<h2>Добавить питомца</h2>
+<form method="POST" action="/pets/add">
+    <div>
+        <label>Имя: <input type="text" name="name" required></label>
+    </div>
+    <div>
+        <label>Вид: <input type="text" name="species" required></label>
+    </div>
+    <div>
+        <label>Описание: <input type="text" name="description"></label>
+    </div>
+    <button type="submit">Добавить</button>
+</form>
+<hr>
+{{end}}
+
+<h2>Список питомцев</h2>
+{{if .Pets}}
+<ul>
+    {{range .Pets}}
+    <li>
+        <strong>{{.Name}}</strong> ({{.Species}}) — {{.Description}} [статус: {{.Status}}]
+        <form method="POST" action="/adopt" style="display:inline;">
+            <input type="hidden" name="pet_id" value="{{.ID}}">
+            <button type="submit">Подать заявку на опеку</button>
+        </form>
+    </li>
+    {{end}}
+</ul>
+{{else}}
+<p>Пока питомцев нет.</p>
+{{end}}
+</body>
+</html>
