@@ -1,0 +1,110 @@
+package handles
+
+import (
+	"html/template"
+	"net/http"
+	"path/filepath"
+	"shelter/internal/domain"
+	"shelter/internal/middle"
+	"shelter/internal/repo"
+)
+
+type Handler struct {
+	repo     *repo.Repo
+	sessions *middle.SessionStore
+}
+
+func New(r *repo.Repo, s *middle.SessionStore) *Handler {
+	return &Handler{repo: r, sessions: s}
+}
+
+func renderTemplate(w http.ResponseWriter, tmpl string, data any) {
+	path := filepath.Join("web", "templates", tmpl)
+	t, err := template.ParseFiles(path)
+	if err != nil {
+		http.Error(w, "Ошибка загрузки шаблона: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	_ = t.Execute(w, data)
+}
+
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		renderTemplate(w, "register.html", nil)
+		return
+	}
+
+	username := r.FormValue("username")
+	password := r.FormValue("password")
+	role := r.FormValue("role")
+	if role != "admin" {
+		role = "client"
+	}
+
+	hashed, err := middle.HashPassword(password)
+	if err != nil {
+		http.Error(w, "Ошибка хэширования пароля", http.StatusInternalServerError)
+		return
+	}
+
+	user := domain.User{
+		Username:     username,
+		PasswordHash: hashed,
+		Role:         role,
+	}
+
+	if err := h.repo.CreateUser(r.Context(), user); err != nil {
+		http.Error(w, "Не удалось создать пользователя", http.StatusBadRequest)
+		return
+	}
+
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		renderTemplate(w, "login.html", nil)
+		return
+	}
+
+	username := r.FormValue("username")
+	password := r.FormValue("password")
+
+	user, err := h.repo.GetUserByUsername(r.Context(), username)
+	if err != nil || !middle.CheckPasswordHash(password, user.PasswordHash) {
+		http.Error(w, "Неверный логин или пароль", http.StatusUnauthorized)
+		return
+	}
+
+	token, err := h.sessions.Create(middle.SessionData{
+		UserID:   user.ID,
+		Username: user.Username,
+		Role:     user.Role,
+	})
+	if err != nil {
+		http.Error(w, "Ошибка создания сессии", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_token",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+	})
+
+	http.Redirect(w, r, "/pets", http.StatusSeeOther)
+}
+
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie("session_token"); err == nil {
+		h.sessions.Delete(cookie.Value)
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:   "session_token",
+		Value:  "",
+		Path:   "/",
+		MaxAge: -1,
+	})
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
