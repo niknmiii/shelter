@@ -22,10 +22,11 @@ type Request struct {
 	Status string `json:"status"`
 }
 type AdoptionRequest struct {
-	ID       int
-	UserID   int
-	Username string
-	PetID    int
-	PetName  string
-	Status   string
+	ID           int
+	UserID       int
+	Username     string
+	PetID        int
+	PetName      string
+	Status       string
+	RejectReason string
 }

@@ -9,6 +9,7 @@ import (
 	"shelter/internal/middle"
 	"shelter/internal/repo"
 	"strconv"
+	"strings"
 )
 
 type Handler struct {
@@ -242,18 +243,26 @@ func (h *Handler) UpdateRequestStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var newStatus string
+	var (
+		newStatus    string
+		rejectReason string
+	)
 	switch r.FormValue("action") {
 	case "approve":
 		newStatus = "approved"
+		rejectReason = ""
 	case "reject":
 		newStatus = "rejected"
+		rejectReason = strings.TrimSpace(r.FormValue("reject_reason"))
+		if rejectReason == "" {
+			rejectReason = "Причина не указана"
+		}
 	default:
 		http.Error(w, "Некорректное действие", http.StatusBadRequest)
 		return
 	}
 
-	if err := h.repo.UpdateRequestStatus(r.Context(), reqID, newStatus); err != nil {
+	if err := h.repo.UpdateRequestStatus(r.Context(), reqID, newStatus, rejectReason); err != nil {
 		http.Error(w, "Не удалось обновить статус заявки", http.StatusInternalServerError)
 		return
 	}

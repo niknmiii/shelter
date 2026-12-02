@@ -20,12 +20,20 @@
         {{if eq $.User.Role "admin"}}
         | Пользователь: <strong>{{.Username}}</strong>
         {{end}}
-        | Статус: <strong>{{.Status}}</strong>
+        |
+        {{if eq .Status "approved"}}
+        <strong>Заявка одобрена</strong>
+        {{else if eq .Status "rejected"}}
+        <strong>Заявка отклонена</strong> — причина: <em>{{.RejectReason}}</em>
+        {{else}}
+        <strong>На рассмотрении</strong>
+        {{end}}
 
         {{if and (eq $.User.Role "admin") (eq .Status "pending")}}
         <form method="POST" action="/requests/status" style="display:inline;">
             <input type="hidden" name="request_id" value="{{.ID}}">
             <button type="submit" name="action" value="approve">Одобрить</button>
+            <input type="text" name="reject_reason" placeholder="Причина отказа">
             <button type="submit" name="action" value="reject">Отклонить</button>
         </form>
         {{end}}
