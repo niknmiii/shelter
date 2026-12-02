@@ -74,3 +74,59 @@ func (r *Repo) CreateRequest(ctx context.Context, userID, petID int) error {
 	}
 	return nil
 }
+func (r *Repo) GetRequestsByUser(ctx context.Context, userID int) ([]domain.AdoptionRequest, error) {
+	rows, err := r.Db.QueryContext(ctx, `
+		SELECT req.id, req.user_id, u.username, req.pet_id, p.name, req.status
+		FROM requests req
+		JOIN users u ON u.id = req.user_id
+		JOIN pets p ON p.id = req.pet_id
+		WHERE req.user_id = $1
+		ORDER BY req.id DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var list []domain.AdoptionRequest
+	for rows.Next() {
+		var item domain.AdoptionRequest
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Username, &item.PetID, &item.PetName, &item.Status); err != nil {
+			return nil, err
+		}
+		list = append(list, item)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repo) GetAllRequests(ctx context.Context) ([]domain.AdoptionRequest, error) {
+	rows, err := r.Db.QueryContext(ctx, `
+		SELECT req.id, req.user_id, u.username, req.pet_id, p.name, req.status
+		FROM requests req
+		JOIN users u ON u.id = req.user_id
+		JOIN pets p ON p.id = req.pet_id
+		ORDER BY req.id DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var list []domain.AdoptionRequest
+	for rows.Next() {
+		var item domain.AdoptionRequest
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Username, &item.PetID, &item.PetName, &item.Status); err != nil {
+			return nil, err
+		}
+		list = append(list, item)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repo) UpdateRequestStatus(ctx context.Context, requestID int, status string) error {
+	_, err := r.Db.ExecContext(ctx,
+		"UPDATE requests SET status = $1 WHERE id = $2",
+		status, requestID,
+	)
+	return err
+}
