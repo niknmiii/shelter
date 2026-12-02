@@ -125,9 +125,30 @@ func (r *Repo) GetAllRequests(ctx context.Context) ([]domain.AdoptionRequest, er
 }
 
 func (r *Repo) UpdateRequestStatus(ctx context.Context, requestID int, status, rejectReason string) error {
-	_, err := r.Db.ExecContext(ctx,
+	tx, err := r.Db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	_, err = tx.ExecContext(ctx,
 		"UPDATE requests SET status = $1, reject_reason = $2 WHERE id = $3",
 		status, rejectReason, requestID,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+
+	if status == "approved" {
+		_, err = tx.ExecContext(ctx, `
+			UPDATE pets
+			SET status = 'adopted'
+			WHERE id = (SELECT pet_id FROM requests WHERE id = $1)
+		`, requestID)
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
