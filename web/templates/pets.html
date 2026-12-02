@@ -9,9 +9,15 @@
 <p>
     Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
     <a href="/logout">Выйти</a>
+
 </p>
 
+{{if .Notice}}
+<p><strong>{{.Notice}}</strong></p>
+{{end}}
+
 {{if eq .User.Role "admin"}}
+
 <h2>Добавить питомца</h2>
 <form method="POST" action="/pets/add">
     <div>

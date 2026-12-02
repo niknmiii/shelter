@@ -2,7 +2,10 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"shelter/internal/domain"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (r *Repo) CreateUser(ctx context.Context, u domain.User) error {
@@ -54,11 +57,20 @@ func (r *Repo) DeletePet(ctx context.Context, id int) error {
 	_, err := r.Db.ExecContext(ctx, "DELETE FROM pets WHERE id = $1", id)
 	return err
 }
-func (r *Repo) CreateRequest(ctx context.Context, userID, petId int) error {
+
+var ErrDuplicateRequest = errors.New("заявка на этого питомца уже подана")
+
+func (r *Repo) CreateRequest(ctx context.Context, userID, petID int) error {
 	_, err := r.Db.ExecContext(ctx,
 		"INSERT INTO requests (user_id, pet_id, status) VALUES ($1, $2, 'pending')",
-		userID, petId,
+		userID, petID,
 	)
-	return err
-
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return ErrDuplicateRequest
+		}
+		return err
+	}
+	return nil
 }

@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"errors"
 	"html/template"
 	"net/http"
 	"path/filepath"
@@ -117,12 +118,25 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user, _ := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+
+	var notice string
+	switch r.URL.Query().Get("msg") {
+	case "requested":
+		notice = "Заявка на опеку успешно отправлена."
+	case "duplicate":
+		notice = "Вы уже подавали заявку на этого питомца."
+	case "error":
+		notice = "Не удалось отправить заявку. Попробуйте ещё раз."
+	}
+
 	data := struct {
-		Pets []domain.Pet
-		User middle.SessionData
+		Pets   []domain.Pet
+		User   middle.SessionData
+		Notice string
 	}{
-		Pets: pets,
-		User: user,
+		Pets:   pets,
+		User:   user,
+		Notice: notice,
 	}
 
 	renderTemplate(w, "pets.html", data)
@@ -166,10 +180,15 @@ func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.repo.CreateRequest(r.Context(), user.UserID, petID); err != nil {
-		http.Error(w, "Не удалось отправить заявку", http.StatusBadRequest)
+	err = h.repo.CreateRequest(r.Context(), user.UserID, petID)
+	if err != nil {
+		if errors.Is(err, repo.ErrDuplicateRequest) {
+			http.Redirect(w, r, "/pets?msg=duplicate", http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
 		return
 	}
 
-	http.Redirect(w, r, "/pets", http.StatusSeeOther)
+	http.Redirect(w, r, "/pets?msg=requested", http.StatusSeeOther)
 }
