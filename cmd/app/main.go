@@ -29,7 +29,8 @@ func main() {
 	mux.HandleFunc("/pets", sessions.RequireAuth(h.ListPets))
 	mux.HandleFunc("/pets/add", sessions.RequireAdmin(h.AddPet))
 	mux.HandleFunc("/adopt", sessions.RequireAuth(h.AdoptPet))
-
+	mux.HandleFunc("/requests", sessions.RequireAuth(h.ListRequests))
+	mux.HandleFunc("/requests/status", sessions.RequireAdmin(h.UpdateRequestStatus))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/pets", http.StatusSeeOther)
 	})
