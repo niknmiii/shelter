@@ -54,3 +54,11 @@ func (r *Repo) DeletePet(ctx context.Context, id int) error {
 	_, err := r.Db.ExecContext(ctx, "DELETE FROM pets WHERE id = $1", id)
 	return err
 }
+func (r *Repo) CreateRequest(ctx context.Context, userID, petId int) error {
+	_, err := r.Db.ExecContext(ctx,
+		"INSERT INTO requests (user_id, pet_id, status) VALUES ($1, $2, 'pending')",
+		userID, petId,
+	)
+	return err
+
+}
