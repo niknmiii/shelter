@@ -7,6 +7,7 @@ import (
 	"shelter/internal/domain"
 	"shelter/internal/middle"
 	"shelter/internal/repo"
+	"strconv"
 )
 
 type Handler struct {
@@ -107,4 +108,68 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 		MaxAge: -1,
 	})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
+	pets, err := h.repo.GetPets(r.Context())
+	if err != nil {
+		http.Error(w, "Ошибка загрузки списка питомцев", http.StatusInternalServerError)
+		return
+	}
+
+	user, _ := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	data := struct {
+		Pets []domain.Pet
+		User middle.SessionData
+	}{
+		Pets: pets,
+		User: user,
+	}
+
+	renderTemplate(w, "pets.html", data)
+}
+
+func (h *Handler) AddPet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	pet := domain.Pet{
+		Name:        r.FormValue("name"),
+		Species:     r.FormValue("species"),
+		Description: r.FormValue("description"),
+	}
+
+	if err := h.repo.CreatePet(r.Context(), pet); err != nil {
+		http.Error(w, "Не удалось добавить питомца", http.StatusBadRequest)
+		return
+	}
+
+	http.Redirect(w, r, "/pets", http.StatusSeeOther)
+}
+
+func (h *Handler) AdoptPet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	petID, err := strconv.Atoi(r.FormValue("pet_id"))
+	if err != nil {
+		http.Error(w, "Некорректный ID питомца", http.StatusBadRequest)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	if err := h.repo.CreateRequest(r.Context(), user.UserID, petID); err != nil {
+		http.Error(w, "Не удалось отправить заявку", http.StatusBadRequest)
+		return
+	}
+
+	http.Redirect(w, r, "/pets", http.StatusSeeOther)
 }
