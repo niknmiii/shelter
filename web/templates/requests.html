@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Заявки — Приют</title>
+</head>
+<body>
+<h1>Заявки на опеку</h1>
+<p>
+    Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
+    <a href="/pets">К списку питомцев</a> |
+    <a href="/logout">Выйти</a>
+</p>
+
+{{if .Requests}}
+<ul>
+    {{range .Requests}}
+    <li>
+        Питомец: <strong>{{.PetName}}</strong>
+        {{if eq $.User.Role "admin"}}
+        | Пользователь: <strong>{{.Username}}</strong>
+        {{end}}
+        | Статус: <strong>{{.Status}}</strong>
+
+        {{if and (eq $.User.Role "admin") (eq .Status "pending")}}
+        <form method="POST" action="/requests/status" style="display:inline;">
+            <input type="hidden" name="request_id" value="{{.ID}}">
+            <button type="submit" name="action" value="approve">Одобрить</button>
+            <button type="submit" name="action" value="reject">Отклонить</button>
+        </form>
+        {{end}}
+    </li>
+    {{end}}
+</ul>
+{{else}}
+<p>Заявок пока нет.</p>
+{{end}}
+</body>
+</html>
