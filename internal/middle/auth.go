@@ -23,3 +23,13 @@ func (s *SessionStore) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		next(w, r.WithContext(ctx))
 	}
 }
+func (s *SessionStore) RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
+	return s.RequireAuth(func(w http.ResponseWriter, r *http.Request) {
+		userData, ok := r.Context().Value(UserContextKey).(SessionData)
+		if !ok || userData.Role != "admin" {
+			http.Error(w, "Доступ запрещён: нужны права администратора", http.StatusForbidden)
+			return
+		}
+		next(w, r)
+	})
+}
