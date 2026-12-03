@@ -28,6 +28,8 @@ func main() {
 	mux.HandleFunc("/logout", h.Logout)
 	mux.HandleFunc("/pets", sessions.RequireAuth(h.ListPets))
 	mux.HandleFunc("/pets/add", sessions.RequireAdmin(h.AddPet))
+	mux.HandleFunc("/pets/update", sessions.RequireAdmin(h.UpdatePet))
+	mux.HandleFunc("/pets/delete", sessions.RequireAdmin(h.DeletePet))
 	mux.HandleFunc("/adopt", sessions.RequireAuth(h.AdoptPet))
 	mux.HandleFunc("/requests", sessions.RequireAuth(h.ListRequests))
 	mux.HandleFunc("/requests/status", sessions.RequireAdmin(h.UpdateRequestStatus))

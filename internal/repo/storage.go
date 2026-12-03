@@ -156,7 +156,7 @@ func (r *Repo) UpdateRequestStatus(ctx context.Context, requestID int, status, r
 		_, err = tx.ExecContext(ctx, `
 			UPDATE pets
 			SET status = 'adopted'
-			WHERE id = (SELECT pet_id FROM requests WHERE id = $1)
+			WHERE id = (SELECT pet_id FROM requests WHERE id = $1) 
 		`, requestID)
 		if err != nil {
 			return err
@@ -164,4 +164,11 @@ func (r *Repo) UpdateRequestStatus(ctx context.Context, requestID int, status, r
 	}
 
 	return tx.Commit()
+}
+func (r *Repo) UpdatePet(ctx context.Context, p domain.Pet) error {
+	_, err := r.Db.ExecContext(ctx,
+		"UPDATE pets SET name = $1, species = $2, description = $3 WHERE id = $4",
+		p.Name, p.Species, p.Description, p.ID,
+	)
+	return err
 }

@@ -131,6 +131,10 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 		notice = "Этот питомец уже обрёл дом или недоступен для заявки."
 	case "error":
 		notice = "Не удалось отправить заявку. Попробуйте ещё раз."
+	case "updated":
+		notice = "Данные питомца обновлены."
+	case "deleted":
+		notice = "Питомец удалён из каталога."
 	}
 
 	data := struct {
@@ -276,4 +280,67 @@ func (h *Handler) UpdateRequestStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/requests", http.StatusSeeOther)
+}
+func (h *Handler) UpdatePet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok || user.Role != "admin" {
+		http.Error(w, "Доступ запрещён", http.StatusForbidden)
+		return
+	}
+
+	petID, err := strconv.Atoi(r.FormValue("pet_id"))
+	if err != nil {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	pet := domain.Pet{
+		ID:          petID,
+		Name:        strings.TrimSpace(r.FormValue("name")),
+		Species:     strings.TrimSpace(r.FormValue("species")),
+		Description: strings.TrimSpace(r.FormValue("description")),
+	}
+
+	if pet.Name == "" || pet.Species == "" {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	if err := h.repo.UpdatePet(r.Context(), pet); err != nil {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	http.Redirect(w, r, "/pets?msg=updated", http.StatusSeeOther)
+}
+
+func (h *Handler) DeletePet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok || user.Role != "admin" {
+		http.Error(w, "Доступ запрещён", http.StatusForbidden)
+		return
+	}
+
+	petID, err := strconv.Atoi(r.FormValue("pet_id"))
+	if err != nil {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	if err := h.repo.DeletePet(r.Context(), petID); err != nil {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	http.Redirect(w, r, "/pets?msg=deleted", http.StatusSeeOther)
 }
