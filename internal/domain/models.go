@@ -30,3 +30,13 @@ type AdoptionRequest struct {
 	Status       string
 	RejectReason string
 }
+type Walk struct {
+	ID           int
+	UserID       int
+	Username     string
+	PetID        int
+	PetName      string
+	WalkSlot     string
+	Status       string
+	RejectReason string
+}

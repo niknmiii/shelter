@@ -33,7 +33,10 @@ func main() {
 	mux.HandleFunc("/adopt", sessions.RequireAuth(h.AdoptPet))
 	mux.HandleFunc("/requests", sessions.RequireAuth(h.ListRequests))
 	mux.HandleFunc("/requests/status", sessions.RequireAdmin(h.UpdateRequestStatus))
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request)
+	mux.HandleFunc("/walks", sessions.RequireAuth(h.ListWalks))
+	mux.HandleFunc("/walks/book", sessions.RequireAuth(h.BookWalk))
+	mux.HandleFunc("/walks/status", sessions.RequireAdmin(h.UpdateWalkStatus)){
 		http.Redirect(w, r, "/pets", http.StatusSeeOther)
 	})
 

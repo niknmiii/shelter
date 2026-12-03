@@ -135,6 +135,10 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 		notice = "Данные питомца обновлены."
 	case "deleted":
 		notice = "Питомец удалён из каталога."
+	case "walk_booked":
+		notice = "Запись на прогулку отправлена на подтверждение."
+	case "walk_unavailable":
+		notice = "Этот питомец сейчас недоступен для прогулки."
 	}
 
 	data := struct {
@@ -343,4 +347,115 @@ func (h *Handler) DeletePet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/pets?msg=deleted", http.StatusSeeOther)
+}
+func (h *Handler) BookWalk(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	petID, err := strconv.Atoi(r.FormValue("pet_id"))
+	if err != nil {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	walkSlot := strings.TrimSpace(r.FormValue("walk_slot"))
+	if walkSlot == "" {
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	if err := h.repo.CreateWalk(r.Context(), user.UserID, petID, walkSlot); err != nil {
+		if errors.Is(err, repo.ErrPetNotAvailableForWalk) {
+			http.Redirect(w, r, "/pets?msg=walk_unavailable", http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
+		return
+	}
+
+	http.Redirect(w, r, "/pets?msg=walk_booked", http.StatusSeeOther)
+}
+
+func (h *Handler) ListWalks(w http.ResponseWriter, r *http.Request) {
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	var (
+		walks []domain.Walk
+		err   error
+	)
+	if user.Role == "admin" {
+		walks, err = h.repo.GetAllWalks(r.Context())
+	} else {
+		walks, err = h.repo.GetWalksByUser(r.Context(), user.UserID)
+	}
+	if err != nil {
+		http.Error(w, "Ошибка загрузки списка прогулок", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		Walks []domain.Walk
+		User  middle.SessionData
+	}{
+		Walks: walks,
+		User:  user,
+	}
+
+	renderTemplate(w, "walks.html", data)
+}
+
+func (h *Handler) UpdateWalkStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, ok := r.Context().Value(middle.UserContextKey).(middle.SessionData)
+	if !ok || user.Role != "admin" {
+		http.Error(w, "Доступ запрещён", http.StatusForbidden)
+		return
+	}
+
+	walkID, err := strconv.Atoi(r.FormValue("walk_id"))
+	if err != nil {
+		http.Error(w, "Некорректный ID прогулки", http.StatusBadRequest)
+		return
+	}
+
+	var (
+		newStatus    string
+		rejectReason string
+	)
+	switch r.FormValue("action") {
+	case "approve":
+		newStatus = "approved"
+	case "reject":
+		newStatus = "rejected"
+		rejectReason = strings.TrimSpace(r.FormValue("reject_reason"))
+		if rejectReason == "" {
+			rejectReason = "Причина не указана"
+		}
+	default:
+		http.Error(w, "Некорректное действие", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.repo.UpdateWalkStatus(r.Context(), walkID, newStatus, rejectReason); err != nil {
+		http.Error(w, "Не удалось обновить статус прогулки", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/walks", http.StatusSeeOther)
 }

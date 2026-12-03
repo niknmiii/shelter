@@ -3,76 +3,278 @@
 <head>
     <meta charset="UTF-8">
     <title>Питомцы — Приют</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 32px 16px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            margin: 0;
+        }
+
+        .nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 16px;
+            font-weight: 500;
+        }
+
+        .nav a:hover {
+            color: var(--accent);
+        }
+
+        .notice {
+            background: #eff6ff;
+            color: #1e40af;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+        }
+
+        .form-inline {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"], select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+        }
+
+        button.btn-danger {
+            background: #ef4444;
+        }
+
+        button.btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .pet-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .pet-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .pet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pet-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .pet-species {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: normal;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-available {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-adopted {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .pet-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .admin-actions {
+            margin-top: 10px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 10px;
+        }
+    </style>
 </head>
 <body>
-<h1>Питомцы приюта</h1>
-<p>
-    Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
-    <a href="/requests">Заявки</a> |
-    <a href="/logout">Выйти</a>
-</p>
-
-{{if .Notice}}
-<div class="notice">{{.Notice}}</div>
-{{end}}
-
-{{if eq .User.Role "admin"}}
-<h2>Добавить питомца</h2>
-<form method="POST" action="/pets/add">
-    <div>
-        <label for="pet-name">Имя:</label>
-        <input id="pet-name" type="text" name="name" required>
+<div class="container">
+    <div class="header">
+        <h1>Приют питомцев</h1>
+        <div class="nav">
+            <span><strong>{{.User.Username}}</strong> ({{.User.Role}})</span>
+            <a href="/requests">Заявки</a>
+            <a href="/walks">Прогулки</a>
+            <a href="/logout">Выйти</a>
+        </div>
     </div>
-    <div>
-        <label for="pet-species">Вид:</label>
-        <input id="pet-species" type="text" name="species" required>
-    </div>
-    <div>
-        <label for="pet-description">Описание:</label>
-        <input id="pet-description" type="text" name="description">
-    </div>
-    <button type="submit">Добавить</button>
-</form>
-<hr>
-{{end}}
 
-<h2>Список питомцев</h2>
-{{if .Pets}}
-<ul>
-    {{range .Pets}}
-    <li>
-        <strong>{{.Name}}</strong> ({{.Species}}) — {{.Description}}
-
-        {{if eq .Status "available"}}
-        <span style="color: green;">[Ищет дом]</span>
-        <form method="POST" action="/adopt" style="display:inline;">
-            <input type="hidden" name="pet_id" value="{{.ID}}">
-            <button type="submit">Подать заявку на опеку</button>
-        </form>
-        {{else if eq .Status "adopted"}}
-        <span style="color: #2b7a78; font-weight: bold;">❤️ Нашёл дом и ждёт хозяина!</span>
-        {{else}}
-        <span>[{{.Status}}]</span>
-        {{end}}
-
-        {{if eq $.User.Role "admin"}}
-        <form method="POST" action="/pets/update" style="display:inline; margin-left: 8px;">
-            <input type="hidden" name="pet_id" value="{{.ID}}">
-            <input type="text" name="name" value="{{.Name}}" required>
-            <input type="text" name="species" value="{{.Species}}" required>
-            <input type="text" name="description" value="{{.Description}}">
-            <button type="submit">Сохранить</button>
-        </form>
-        <form method="POST" action="/pets/delete" style="display:inline; margin-left: 4px;">
-            <input type="hidden" name="pet_id" value="{{.ID}}">
-            <button type="submit">Удалить</button>
-        </form>
-        {{end}}
-    </li>
+    {{if .Notice}}
+    <div class="notice">{{.Notice}}</div>
     {{end}}
-</ul>
-{{else}}
-<p>Пока питомцев нет.</p>
-{{end}}
+
+    {{if eq .User.Role "admin"}}
+    <div class="card">
+        <h2>Добавить питомца</h2>
+        <form method="POST" action="/pets/add" class="form-inline">
+            <input type="text" name="name" placeholder="Кличка" aria-label="Кличка" required>
+            <input type="text" name="species" placeholder="Порода / вид" aria-label="Порода или вид" required>
+            <input type="text" name="description" placeholder="Описание" aria-label="Описание" style="flex-grow: 1;">
+            <button type="submit">Добавить</button>
+        </form>
+    </div>
+    {{end}}
+
+    <div class="card">
+        <h2>Список питомцев</h2>
+        {{if .Pets}}
+        <div class="pet-list">
+            {{range .Pets}}
+            <div class="pet-item">
+                <div class="pet-header">
+                    <span class="pet-title">{{.Name}} <span class="pet-species">({{.Species}})</span></span>
+                    {{if eq .Status "available"}}
+                    <span class="badge badge-available">Ищет дом</span>
+                    {{else if eq .Status "adopted"}}
+                    <span class="badge badge-adopted">❤️ Нашёл дом</span>
+                    {{else}}
+                    <span class="badge">{{.Status}}</span>
+                    {{end}}
+                </div>
+
+                <div style="color: #475569;">{{.Description}}</div>
+
+                {{if eq .Status "available"}}
+                <div class="pet-actions">
+                    <form method="POST" action="/adopt" style="display:inline;">
+                        <input type="hidden" name="pet_id" value="{{.ID}}">
+                        <button type="submit">Заявка на опеку</button>
+                    </form>
+
+                    <form method="POST" action="/walks/book" style="display:inline-flex; gap: 6px;">
+                        <input type="hidden" name="pet_id" value="{{.ID}}">
+                        <select name="walk_slot" aria-label="Время прогулки" required>
+                            <option value="Завтра, 10:00">Завтра, 10:00</option>
+                            <option value="Завтра, 14:00">Завтра, 14:00</option>
+                            <option value="Суббота, 12:00">Суббота, 12:00</option>
+                        </select>
+                        <button type="submit" style="background: #4f46e5;">Записаться на прогулку</button>
+                    </form>
+                </div>
+                {{end}}
+
+                {{if eq $.User.Role "admin"}}
+                <div class="admin-actions">
+                    <div style="font-size: 0.85rem; font-weight: 600; color: #64748b; margin-bottom: 8px;">Управление (Админ)</div>
+                    <form method="POST" action="/pets/update" class="form-inline" style="margin-bottom: 8px;">
+                        <input type="hidden" name="pet_id" value="{{.ID}}">
+                        <input type="text" name="name" value="{{.Name}}" aria-label="Кличка питомца" required>
+                        <input type="text" name="species" value="{{.Species}}" aria-label="Вид питомца" required>
+                        <input type="text" name="description" value="{{.Description}}" aria-label="Описание питомца">
+                        <button type="submit">Сохранить</button>
+                    </form>
+                    <form method="POST" action="/pets/delete" style="display:inline;">
+                        <input type="hidden" name="pet_id" value="{{.ID}}">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </div>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+        {{else}}
+        <p style="color: var(--text-muted);">Пока питомцев нет.</p>
+        {{end}}
+    </div>
+</div>
 </body>
 </html>

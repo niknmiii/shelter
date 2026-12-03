@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Прогулки — Приют</title>
+</head>
+<body>
+<h1>Прогулки с питомцами</h1>
+<p>
+    Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
+    <a href="/pets">Питомцы</a> |
+    <a href="/requests">Заявки</a> |
+    <a href="/logout">Выйти</a>
+</p>
+
+{{if .Walks}}
+<ul>
+    {{range .Walks}}
+    <li>
+        <strong>{{.PetName}}</strong> — слот: <strong>{{.WalkSlot}}</strong>
+        {{if eq $.User.Role "admin"}} (пользователь: {{.Username}}){{end}}
+        — статус: <strong>{{.Status}}</strong>
+        {{if eq .Status "rejected"}} (причина: {{.RejectReason}}){{end}}
+
+        {{if eq $.User.Role "admin"}}
+        <form method="POST" action="/walks/status" style="display:inline; margin-left: 8px;">
+            <input type="hidden" name="walk_id" value="{{.ID}}">
+            <input type="text" name="reject_reason" placeholder="Причина отказа">
+            <button type="submit" name="action" value="approve">Одобрить</button>
+            <button type="submit" name="action" value="reject">Отклонить</button>
+        </form>
+        {{end}}
+    </li>
+    {{end}}
+</ul>
+{{else}}
+<p>Записей на прогулки пока нет.</p>
+{{end}}
+</body>
+</html>

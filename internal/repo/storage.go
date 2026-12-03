@@ -172,3 +172,80 @@ func (r *Repo) UpdatePet(ctx context.Context, p domain.Pet) error {
 	)
 	return err
 }
+
+var ErrPetNotAvailableForWalk = errors.New("питомец недоступен для прогулки")
+
+func (r *Repo) CreateWalk(ctx context.Context, userID, petID int, walkSlot string) error {
+	var status string
+	err := r.Db.QueryRowContext(ctx, "SELECT status FROM pets WHERE id = $1", petID).Scan(&status)
+	if err != nil {
+		return err
+	}
+
+	if status != "available" {
+		return ErrPetNotAvailableForWalk
+	}
+
+	_, err = r.Db.ExecContext(ctx,
+		"INSERT INTO walks (user_id, pet_id, walk_slot, status) VALUES ($1, $2, $3, 'pending')",
+		userID, petID, walkSlot,
+	)
+	return err
+}
+
+func (r *Repo) GetWalksByUser(ctx context.Context, userID int) ([]domain.Walk, error) {
+	rows, err := r.Db.QueryContext(ctx, `
+		SELECT w.id, w.user_id, u.username, w.pet_id, p.name, w.walk_slot, w.status, w.reject_reason
+		FROM walks w
+		JOIN users u ON u.id = w.user_id
+		JOIN pets p ON p.id = w.pet_id
+		WHERE w.user_id = $1
+		ORDER BY w.id DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var list []domain.Walk
+	for rows.Next() {
+		var item domain.Walk
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Username, &item.PetID, &item.PetName, &item.WalkSlot, &item.Status, &item.RejectReason); err != nil {
+			return nil, err
+		}
+		list = append(list, item)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repo) GetAllWalks(ctx context.Context) ([]domain.Walk, error) {
+	rows, err := r.Db.QueryContext(ctx, `
+		SELECT w.id, w.user_id, u.username, w.pet_id, p.name, w.walk_slot, w.status, w.reject_reason
+		FROM walks w
+		JOIN users u ON u.id = w.user_id
+		JOIN pets p ON p.id = w.pet_id
+		ORDER BY w.id DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var list []domain.Walk
+	for rows.Next() {
+		var item domain.Walk
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Username, &item.PetID, &item.PetName, &item.WalkSlot, &item.Status, &item.RejectReason); err != nil {
+			return nil, err
+		}
+		list = append(list, item)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repo) UpdateWalkStatus(ctx context.Context, walkID int, status, rejectReason string) error {
+	_, err := r.Db.ExecContext(ctx,
+		"UPDATE walks SET status = $1, reject_reason = $2 WHERE id = $3",
+		status, rejectReason, walkID,
+	)
+	return err
+}
