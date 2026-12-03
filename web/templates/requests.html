@@ -3,45 +3,221 @@
 <head>
     <meta charset="UTF-8">
     <title>Заявки — Приют</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 32px 16px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            margin: 0;
+        }
+
+        .nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 16px;
+            font-weight: 500;
+        }
+
+        .nav a:hover {
+            color: var(--accent);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+        }
+
+        .request-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .request-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .request-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-approved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .reason {
+            font-size: 0.9rem;
+            color: #991b1b;
+        }
+
+        .form-inline {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        input[type="text"] {
+            padding: 7px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        button {
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #ffffff;
+        }
+
+        .btn-approve {
+            background: #16a34a;
+        }
+
+        .btn-approve:hover {
+            background: #15803d;
+        }
+
+        .btn-reject {
+            background: #ef4444;
+        }
+
+        .btn-reject:hover {
+            background: #dc2626;
+        }
+    </style>
 </head>
 <body>
-<h1>Заявки на опеку</h1>
-<p>
-    Вы вошли как: <strong>{{.User.Username}}</strong> ({{.User.Role}}) |
-    <a href="/pets">К списку питомцев</a> |
-    <a href="/logout">Выйти</a>
-</p>
+<div class="container">
+    <div class="header">
+        <h1>Заявки на опеку</h1>
+        <div class="nav">
+            <span><strong>{{.User.Username}}</strong> ({{.User.Role}})</span>
+            <a href="/pets">Питомцы</a>
+            <a href="/walks">Прогулки</a>
+            <a href="/logout">Выйти</a>
+        </div>
+    </div>
 
-{{if .Requests}}
-<ul>
-    {{range .Requests}}
-    <li>
-        Питомец: <strong>{{.PetName}}</strong>
-        {{if eq $.User.Role "admin"}}
-        | Пользователь: <strong>{{.Username}}</strong>
-        {{end}}
-        |
-        {{if eq .Status "approved"}}
-        <strong>Заявка одобрена</strong>
-        {{else if eq .Status "rejected"}}
-        <strong>Заявка отклонена</strong> — причина: <em>{{.RejectReason}}</em>
+    <div class="card">
+        <h2>Список заявок</h2>
+        {{if .Requests}}
+        <div class="request-list">
+            {{range .Requests}}
+            <div class="request-item">
+                <div class="request-top">
+                    <div>
+                        Питомец: <strong>{{.PetName}}</strong>
+                        {{if eq $.User.Role "admin"}}
+                        <span style="color: var(--text-muted);">| Пользователь: <strong>{{.Username}}</strong></span>
+                        {{end}}
+                    </div>
+
+                    {{if eq .Status "approved"}}
+                    <span class="badge badge-approved">Одобрена</span>
+                    {{else if eq .Status "rejected"}}
+                    <span class="badge badge-rejected">Отклонена</span>
+                    {{else}}
+                    <span class="badge badge-pending">На рассмотрении</span>
+                    {{end}}
+                </div>
+
+                {{if eq .Status "rejected"}}
+                <div class="reason">Причина: {{.RejectReason}}</div>
+                {{end}}
+
+                {{if and (eq $.User.Role "admin") (eq .Status "pending")}}
+                <form method="POST" action="/requests/status" class="form-inline">
+                    <input type="hidden" name="request_id" value="{{.ID}}">
+                    <input type="text" name="reject_reason" placeholder="Причина отказа" aria-label="Причина отказа">
+                    <button type="submit" name="action" value="approve" class="btn-approve">Одобрить</button>
+                    <button type="submit" name="action" value="reject" class="btn-reject">Отклонить</button>
+                </form>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
         {{else}}
-        <strong>На рассмотрении</strong>
+        <p style="color: var(--text-muted);">Заявок пока нет.</p>
         {{end}}
-
-        {{if and (eq $.User.Role "admin") (eq .Status "pending")}}
-        <form method="POST" action="/requests/status" style="display:inline;">
-            <input type="hidden" name="request_id" value="{{.ID}}">
-            <button type="submit" name="action" value="approve">Одобрить</button>
-            <input type="text" name="reject_reason" placeholder="Причина отказа">
-            <button type="submit" name="action" value="reject">Отклонить</button>
-        </form>
-        {{end}}
-    </li>
-    {{end}}
-</ul>
-{{else}}
-<p>Заявок пока нет.</p>
-{{end}}
+    </div>
+</div>
 </body>
 </html>
