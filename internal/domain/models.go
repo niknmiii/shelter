@@ -40,3 +40,8 @@ type Walk struct {
 	Status       string
 	RejectReason string
 }
+type WalkSlot struct {
+	ID        int
+	SlotLabel string
+	IsBooked  bool
+}

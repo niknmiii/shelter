@@ -119,6 +119,12 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	walkSlots, err := h.repo.GetAvailableWalkSlots(r.Context())
+	if err != nil {
+		http.Error(w, "Ошибка загрузки слотов прогулок", http.StatusInternalServerError)
+		return
+	}
+
 	user, _ := r.Context().Value(middle.UserContextKey).(middle.SessionData)
 
 	var notice string
@@ -139,21 +145,25 @@ func (h *Handler) ListPets(w http.ResponseWriter, r *http.Request) {
 		notice = "Запись на прогулку отправлена на подтверждение."
 	case "walk_unavailable":
 		notice = "Этот питомец сейчас недоступен для прогулки."
+	case "slot_booked":
+		notice = "Это время прогулки уже занято. Выберите другой слот."
+
 	}
 
 	data := struct {
-		Pets   []domain.Pet
-		User   middle.SessionData
-		Notice string
+		Pets      []domain.Pet
+		WalkSlots []domain.WalkSlot
+		User      middle.SessionData
+		Notice    string
 	}{
-		Pets:   pets,
-		User:   user,
-		Notice: notice,
+		Pets:      pets,
+		WalkSlots: walkSlots,
+		User:      user,
+		Notice:    notice,
 	}
 
 	renderTemplate(w, "pets.html", data)
 }
-
 func (h *Handler) AddPet(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
@@ -366,15 +376,19 @@ func (h *Handler) BookWalk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	walkSlot := strings.TrimSpace(r.FormValue("walk_slot"))
-	if walkSlot == "" {
+	slotID, err := strconv.Atoi(r.FormValue("slot_id"))
+	if err != nil {
 		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)
 		return
 	}
 
-	if err := h.repo.CreateWalk(r.Context(), user.UserID, petID, walkSlot); err != nil {
+	if err := h.repo.CreateWalk(r.Context(), user.UserID, petID, slotID); err != nil {
 		if errors.Is(err, repo.ErrPetNotAvailableForWalk) {
 			http.Redirect(w, r, "/pets?msg=walk_unavailable", http.StatusSeeOther)
+			return
+		}
+		if errors.Is(err, repo.ErrSlotAlreadyBooked) {
+			http.Redirect(w, r, "/pets?msg=slot_booked", http.StatusSeeOther)
 			return
 		}
 		http.Redirect(w, r, "/pets?msg=error", http.StatusSeeOther)

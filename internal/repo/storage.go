@@ -175,24 +175,50 @@ func (r *Repo) UpdatePet(ctx context.Context, p domain.Pet) error {
 
 var ErrPetNotAvailableForWalk = errors.New("питомец недоступен для прогулки")
 
-func (r *Repo) CreateWalk(ctx context.Context, userID, petID int, walkSlot string) error {
-	var status string
-	err := r.Db.QueryRowContext(ctx, "SELECT status FROM pets WHERE id = $1", petID).Scan(&status)
+func (r *Repo) CreateWalk(ctx context.Context, userID, petID, slotID int) error {
+	tx, err := r.Db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var petStatus string
+	if err := tx.QueryRowContext(ctx, "SELECT status FROM pets WHERE id = $1", petID).Scan(&petStatus); err != nil {
+		return err
+	}
+	if petStatus != "available" {
+		return ErrPetNotAvailableForWalk
+	}
+
+	var (
+		slotLabel string
+		isBooked  bool
+	)
+	err = tx.QueryRowContext(ctx,
+		"SELECT slot_label, is_booked FROM walk_slots WHERE id = $1 FOR UPDATE",
+		slotID,
+	).Scan(&slotLabel, &isBooked)
+	if err != nil {
+		return err
+	}
+	if isBooked {
+		return ErrSlotAlreadyBooked
+	}
+
+	if _, err := tx.ExecContext(ctx, "UPDATE walk_slots SET is_booked = TRUE WHERE id = $1", slotID); err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		INSERT INTO walks (user_id, pet_id, slot_id, walk_slot, status)
+		VALUES ($1, $2, $3, $4, 'pending')
+	`, userID, petID, slotID, slotLabel)
 	if err != nil {
 		return err
 	}
 
-	if status != "available" {
-		return ErrPetNotAvailableForWalk
-	}
-
-	_, err = r.Db.ExecContext(ctx,
-		"INSERT INTO walks (user_id, pet_id, walk_slot, status) VALUES ($1, $2, $3, 'pending')",
-		userID, petID, walkSlot,
-	)
-	return err
+	return tx.Commit()
 }
-
 func (r *Repo) GetWalksByUser(ctx context.Context, userID int) ([]domain.Walk, error) {
 	rows, err := r.Db.QueryContext(ctx, `
 		SELECT w.id, w.user_id, u.username, w.pet_id, p.name, w.walk_slot, w.status, w.reject_reason
@@ -248,4 +274,29 @@ func (r *Repo) UpdateWalkStatus(ctx context.Context, walkID int, status, rejectR
 		status, rejectReason, walkID,
 	)
 	return err
+}
+
+var ErrSlotAlreadyBooked = errors.New("это время прогулки уже занято")
+
+func (r *Repo) GetAvailableWalkSlots(ctx context.Context) ([]domain.WalkSlot, error) {
+	rows, err := r.Db.QueryContext(ctx, `
+		SELECT id, slot_label, is_booked
+		FROM walk_slots
+		WHERE is_booked = FALSE
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var slots []domain.WalkSlot
+	for rows.Next() {
+		var s domain.WalkSlot
+		if err := rows.Scan(&s.ID, &s.SlotLabel, &s.IsBooked); err != nil {
+			return nil, err
+		}
+		slots = append(slots, s)
+	}
+	return slots, rows.Err()
 }

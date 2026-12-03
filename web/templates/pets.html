@@ -223,11 +223,26 @@
                 <div class="pet-header">
                     <span class="pet-title">{{.Name}} <span class="pet-species">({{.Species}})</span></span>
                     {{if eq .Status "available"}}
-                    <span class="badge badge-available">Ищет дом</span>
-                    {{else if eq .Status "adopted"}}
-                    <span class="badge badge-adopted">❤️ Нашёл дом</span>
-                    {{else}}
-                    <span class="badge">{{.Status}}</span>
+                    <div class="pet-actions">
+                        <form method="POST" action="/adopt" style="display:inline;">
+                            <input type="hidden" name="pet_id" value="{{.ID}}">
+                            <button type="submit">Заявка на опеку</button>
+                        </form>
+
+                        {{if $.WalkSlots}}
+                        <form method="POST" action="/walks/book" style="display:inline-flex; gap: 6px;">
+                            <input type="hidden" name="pet_id" value="{{.ID}}">
+                            <select name="slot_id" aria-label="Время прогулки" required>
+                                {{range $.WalkSlots}}
+                                <option value="{{.ID}}">{{.SlotLabel}}</option>
+                                {{end}}
+                            </select>
+                            <button type="submit" style="background: #4f46e5;">Записаться на прогулку</button>
+                        </form>
+                        {{else}}
+                        <span style="color: var(--text-muted); font-size: 0.9rem;">Свободных слотов нет</span>
+                        {{end}}
+                    </div>
                     {{end}}
                 </div>
 
